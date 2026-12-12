@@ -1,13 +1,28 @@
-import type { MissionPlan, MissionStep } from '@core/index';
+import type {
+  BodyId,
+  BodyKind,
+  CelestialBody,
+  GraphNodeId,
+  MissionPlan,
+  MissionStep,
+  OrbitLayer,
+} from '@core/index';
 import {
+  ArrowRight,
   Clock,
   CloudDownload,
   Flag,
+  Globe,
+  type LucideIcon,
+  Moon,
+  Orbit,
   Rocket,
+  Satellite,
+  Sun,
   Telescope,
   Undo2,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatDvCompact,
   formatDvNumber,
@@ -16,6 +31,83 @@ import {
 } from '../lib/format';
 import type { MapFocusSelection } from '../lib/map-highlight';
 import { StepIcon } from './StepIcon';
+
+const BODY_KIND_ICONS: Record<BodyKind, LucideIcon> = {
+  star: Sun,
+  planet: Globe,
+  gas_giant: Orbit,
+  moon: Moon,
+  orbit_station: Satellite,
+};
+
+function parseNode(nodeId: GraphNodeId): {
+  bodyId: BodyId;
+  layer: OrbitLayer;
+} {
+  const [bodyId, layer] = nodeId.split(':') as [BodyId, OrbitLayer];
+  return { bodyId, layer };
+}
+
+function shortBodyName(
+  body: CelestialBody | undefined,
+  fallback: string,
+): string {
+  if (!body) {
+    return fallback;
+  }
+  if (body.id === 'keostationary') {
+    return 'Geoest.';
+  }
+  return body.name;
+}
+
+function BodyGlyph({ body }: { body: CelestialBody | undefined }) {
+  const Icon = body ? BODY_KIND_ICONS[body.kind] : Globe;
+  return <Icon aria-hidden className="size-3.5 shrink-0 text-ink-soft" />;
+}
+
+function resolveManeuverTitle(
+  step: MissionStep,
+  fromBodyId: BodyId,
+  fromLayer: OrbitLayer,
+  toBodyId: BodyId,
+  toLayer: OrbitLayer,
+): string {
+  if (step.kind === 'launch') {
+    return 'Decolagem';
+  }
+  if (step.kind === 'landing') {
+    return 'Pouso';
+  }
+  if (toBodyId === 'keostationary') {
+    return 'Órbita Geoest.';
+  }
+  if (fromBodyId === 'keostationary') {
+    return 'Órbita baixa';
+  }
+  if (fromBodyId !== toBodyId) {
+    return 'Transferência';
+  }
+  if (fromLayer === 'low_orbit' && toLayer === 'elliptical_soi') {
+    return 'Escape SOI';
+  }
+  if (fromLayer === 'elliptical_soi' && toLayer === 'low_orbit') {
+    return 'Órbita baixa';
+  }
+  if (fromLayer === 'intercept' && toLayer === 'elliptical_soi') {
+    return 'Captura SOI';
+  }
+  if (fromLayer === 'elliptical_soi' && toLayer === 'intercept') {
+    return 'Escape SOI';
+  }
+  if (fromLayer === 'intercept' && toLayer === 'low_orbit') {
+    return 'Órbita baixa';
+  }
+  if (fromLayer === 'low_orbit' && toLayer === 'intercept') {
+    return 'Escape';
+  }
+  return 'Manobra';
+}
 
 function useTooltip(enabled: boolean) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -119,11 +211,17 @@ function stepAeroHint(step: MissionStep): string | undefined {
 
 interface StepListProps {
   plan: MissionPlan;
+  bodies: readonly CelestialBody[];
   selected: MapFocusSelection;
   onSelect: (selection: MapFocusSelection) => void;
 }
 
-export function StepList({ plan, selected, onSelect }: StepListProps) {
+export function StepList({ plan, bodies, selected, onSelect }: StepListProps) {
+  const bodyById = useMemo(
+    () => new Map<BodyId, CelestialBody>(bodies.map((body) => [body.id, body])),
+    [bodies],
+  );
+
   if (plan.steps.length === 0) {
     return (
       <p className="flex items-center justify-center gap-3 rounded-xl border border-dashed border-line px-4 py-4 text-sm text-ink-soft">
@@ -190,16 +288,34 @@ export function StepList({ plan, selected, onSelect }: StepListProps) {
         {plan.steps.map((step) => {
           const isReturn = step.phase === 'return';
           const isSelected = selected === step.id;
+          const from = parseNode(step.fromNode);
+          const to = parseNode(step.toNode);
+          const fromBody = bodyById.get(from.bodyId);
+          const toBody = bodyById.get(to.bodyId);
+          const title = resolveManeuverTitle(
+            step,
+            from.bodyId,
+            from.layer,
+            to.bodyId,
+            to.layer,
+          );
+          const isTransfer = from.bodyId !== to.bodyId;
           const flightTime = formatFlightTimePtBr(step.flightTimeLabel);
           const aeroHint = stepAeroHint(step);
+          const showOrbitAlt =
+            !isTransfer &&
+            (step.kind === 'launch' || to.layer === 'low_orbit') &&
+            toBody &&
+            toBody.lowOrbitAltitudeKm > 0;
 
           return (
             <li key={step.id}>
               <button
                 type="button"
                 aria-pressed={isSelected}
+                aria-label={`${step.labelPtBr}, ${formatDvCompact(step.dvMin, step.dvMax)} m/s`}
                 onClick={() => toggleSelect(step.id)}
-                className={`grid w-full cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-2.5 px-3 py-2 text-left text-sm transition hover:bg-tint ${
+                className={`grid w-full cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-2.5 px-3 py-2 text-left transition hover:bg-tint ${
                   isSelected
                     ? isReturn
                       ? 'bg-return-surface ring-1 ring-return-accent/60 ring-inset'
@@ -210,36 +326,60 @@ export function StepList({ plan, selected, onSelect }: StepListProps) {
                 <StepIcon kind={step.kind} phase={step.phase} />
 
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="flex items-baseline gap-1.5 leading-snug">
-                    {hasReturn && (
-                      <span
-                        className={`shrink-0 rounded px-1 py-0.5 text-[10px] leading-none font-bold uppercase ${
-                          isReturn
-                            ? 'bg-return-accent/15 text-return-accent'
-                            : 'bg-thrust/15 text-thrust-text'
-                        }`}
-                      >
-                        {isReturn ? 'Volta' : 'Ida'}
+                  <span className="flex items-center gap-1.5 text-sm leading-tight font-semibold text-ink">
+                    <span>{title}</span>
+                    {hasReturn && isReturn && (
+                      <span className="shrink-0 rounded bg-return-accent/15 px-1.5 py-0.5 text-[10px] leading-none font-bold text-return-accent uppercase">
+                        Volta
                       </span>
                     )}
-                    <span className="text-ink">{step.labelPtBr}</span>
                   </span>
-                  {(flightTime || step.planeChangeDv > 0) && (
-                    <span className="flex flex-wrap items-center gap-x-2.5 text-[11px] text-ink-soft">
-                      {flightTime && (
-                        <span className="inline-flex items-center gap-1">
-                          <Clock aria-hidden className="size-3" />
-                          {flightTime}
+
+                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-soft">
+                    {isTransfer ? (
+                      <span className="inline-flex items-center gap-1">
+                        <BodyGlyph body={fromBody} />
+                        <span>{shortBodyName(fromBody, from.bodyId)}</span>
+                        <ArrowRight
+                          aria-hidden
+                          className="size-3 shrink-0 text-ink-soft/75"
+                        />
+                        <BodyGlyph body={toBody} />
+                        <span>{shortBodyName(toBody, to.bodyId)}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1">
+                        <BodyGlyph body={toBody} />
+                        <span>{shortBodyName(toBody, to.bodyId)}</span>
+                        {showOrbitAlt && (
+                          <span className="font-digits text-[11px] text-ink-soft/80">
+                            · {formatDvNumber(toBody.lowOrbitAltitudeKm)} km
+                          </span>
+                        )}
+                      </span>
+                    )}
+
+                    {flightTime && (
+                      <span className="inline-flex items-center gap-1 text-[11px]">
+                        <span aria-hidden>·</span>
+                        <Clock aria-hidden className="size-3" />
+                        {flightTime}
+                      </span>
+                    )}
+
+                    {step.aerobrakingApplied !== 'none' &&
+                      step.aerobrakingSavedDv > 0 && (
+                        <span className="text-[11px] font-medium text-thrust-text">
+                          · Aerobraking
                         </span>
                       )}
-                      {step.planeChangeDv > 0 && (
-                        <span className="font-digits">
-                          + até {formatDvNumber(step.planeChangeDv)} m/s
-                          inclinação
-                        </span>
-                      )}
-                    </span>
-                  )}
+
+                    {step.planeChangeDv > 0 && (
+                      <span className="font-digits text-[11px]">
+                        · +{formatDvNumber(step.planeChangeDv)} incl.
+                      </span>
+                    )}
+                  </span>
                 </span>
 
                 <span

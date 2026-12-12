@@ -257,6 +257,7 @@ export function App() {
               <>
                 <StepList
                   plan={planResult.value}
+                  bodies={bodies}
                   selected={selected}
                   onSelect={setSelected}
                 />

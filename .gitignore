@@ -6,8 +6,9 @@ node_modules/
 dist/
 coverage/
 
-# Local inspiration clone (do not publish)
+# Local inspiration clones (do not publish)
 docs/ksp-deltav-planner/
+docs/ksp_cheat_sheets/
 
 # Environment & editors
 .env

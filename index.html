@@ -4,9 +4,35 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DeltaV Map - Kerbal Space Program</title>
+    <meta
+      name="description"
+      content="Mapa interativo e calculadora de Delta-v para Kerbal Space Program (Stock e Outer Planets Mod)."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="theme-color" content="#14111c" />
+    <script>
+      (function () {
+        var theme;
+        try {
+          theme = JSON.parse(localStorage.getItem('deltav_map_theme'));
+        } catch (_e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', theme === 'light' ? '#f3f2f7' : '#14111c');
+        }
+      })();
+    </script>
   </head>
-  <body class="bg-neutral-950 text-neutral-100 antialiased">
+  <body class="antialiased">
     <div id="root"></div>
+    <noscript>
+      O DeltaV Map precisa de JavaScript habilitado para calcular rotas orbitais
+      e exibir o mapa interativo.
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -174,7 +174,7 @@ describe('mission planner', () => {
     }
   });
 
-  it('relocates Eeloo to Sarnus and emits warning when OPM is enabled', () => {
+  it('relocates Eeloo to Sarnus without emitting a redundant warning when OPM is enabled', () => {
     const stockEeloo = getBody('eeloo', { includeOpm: false });
     const opmEeloo = getBody('eeloo', { includeOpm: true });
 
@@ -198,7 +198,7 @@ describe('mission planner', () => {
       expect(plan.value.totalDvMin).toBe(11130);
       expect(
         plan.value.warnings.some((w) => w.code === 'EELOO_RELOCATED_TO_SARNUS'),
-      ).toBe(true);
+      ).toBe(false);
     }
   });
 

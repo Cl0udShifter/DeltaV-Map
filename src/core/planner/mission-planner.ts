@@ -203,17 +203,6 @@ export function planMission(
     });
   }
 
-  if (
-    request.includeOpm &&
-    (origin.id === 'eeloo' || destination.id === 'eeloo')
-  ) {
-    warnings.push({
-      code: 'EELOO_RELOCATED_TO_SARNUS',
-      messagePtBr:
-        'Com o Outer Planets Mod ativo, Eeloo passa a ser lua de Sarnus.',
-    });
-  }
-
   const graph = getGraphSnapshot({ includeOpm: request.includeOpm });
   const outboundStart = resolveNodeForBody(origin, request.includeLaunch);
   const outboundEnd = resolveNodeForBody(destination, request.includeLanding);

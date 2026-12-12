@@ -273,11 +273,6 @@ export function StepList({ plan, selected, onSelect }: StepListProps) {
         <span className="flex items-center gap-2 text-sm font-bold text-ink">
           <Flag aria-hidden className="size-4 text-thrust-text" />
           Total
-          {plan.totalAerobrakingSavedDv > 0 && (
-            <span className="font-digits text-xs font-semibold text-thrust-text">
-              (-{formatDvNumber(plan.totalAerobrakingSavedDv)} aero)
-            </span>
-          )}
         </span>
         <span
           data-testid="dv"

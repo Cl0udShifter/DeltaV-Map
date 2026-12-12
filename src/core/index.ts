@@ -10,6 +10,11 @@ export type {
   CelestialBody,
   CoreError,
   CoreErrorCode,
+  GlossaryCategory,
+  GlossaryEntry,
+  GlossaryIconId,
+  GlossarySection,
+  GlossarySubItem,
   GraphEdge,
   GraphNode,
   GraphNodeId,
@@ -31,6 +36,7 @@ export type {
 
 export { err, ok } from './types';
 export { getBody, isBodyId, isOpmOnlyBodyId, listBodies } from './data/bodies';
+export { getGlossarySections, listGlossaryEntries } from './data/glossary';
 export { getGraphSnapshot } from './data/graph';
 export { getAerobrakingOptions } from './planner/aerobraking';
 export { planMission } from './planner/mission-planner';

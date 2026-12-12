@@ -154,6 +154,44 @@ export interface AerobrakingOptionInfo {
   readonly labelPtBr: string;
   readonly shortDescriptionPtBr: string;
 }
+
+export type GlossaryCategory = 'planner_options' | 'map_symbols' | 'comms';
+
+export type GlossaryIconId =
+  | 'aerobraking'
+  | 'aerobraking_landing'
+  | 'aerobraking_capture'
+  | 'plane_change'
+  | 'intercept'
+  | 'elliptical_soi'
+  | 'low_orbit'
+  | 'jet_engine'
+  | 'launch'
+  | 'landing'
+  | 'return'
+  | 'relay_antenna';
+
+export interface GlossarySubItem {
+  readonly id: string;
+  readonly titlePtBr: string;
+  readonly descriptionPtBr: string;
+  readonly iconId: GlossaryIconId;
+}
+
+export interface GlossaryEntry {
+  readonly id: string;
+  readonly category: GlossaryCategory;
+  readonly titlePtBr: string;
+  readonly descriptionPtBr: string;
+  readonly iconId: GlossaryIconId;
+  readonly subItems?: readonly GlossarySubItem[];
+}
+
+export interface GlossarySection {
+  readonly category: GlossaryCategory;
+  readonly titlePtBr: string;
+  readonly entries: readonly GlossaryEntry[];
+}
 ```
 
 Definicoes canonicas expostas pelo Core:
@@ -277,6 +315,8 @@ Casos de erro e de borda:
 | `getGraphSnapshot` | `(opts: { includeOpm: boolean }) => OrbitalGraph` | Retorna nos e arestas ativos (ja com Eeloo em Kerbol ou Sarnus) para renderizacao do mapa SVG. |
 | `planMission` | `(request: MissionRequest) => Result<MissionPlan>` | Resolve menor caminho na arvore orbital, aplica regras de lancamento, pouso, retorno, aerobraking, plane change e excentricidade. |
 | `getAerobrakingOptions` | `() => readonly AerobrakingOptionInfo[]` | Retorna as 3 opcoes de aerobraking com rotulos e explicacoes breves em pt-BR. |
+| `getGlossarySections` | `() => readonly GlossarySection[]` | Retorna as secoes do guia de simbolos do mapa, opcoes da calculadora e antenas em pt-BR. |
+| `listGlossaryEntries` | `() => readonly GlossaryEntry[]` | Retorna a lista plana de todas as entradas do guia de simbolos e opcoes. |
 | `serializeMissionToQuery` | `(request: MissionRequest) => string` | Serializa a missao em query string compacta para URL compartilhavel. |
 | `parseMissionFromQuery` | `(query: string) => Result<Partial<MissionRequest>>` | Faz parse seguro da query string, ignorando campos ausentes e reportando valores invalidos. |
 

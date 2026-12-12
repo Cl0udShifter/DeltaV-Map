@@ -2,6 +2,7 @@ export { AboutDialog } from './components/AboutDialog';
 export { BodyPicker } from './components/BodyPicker';
 export { CoreErrorCard } from './components/CoreErrorCard';
 export { DvMap } from './components/DvMap';
+export { GlossaryDialog } from './components/GlossaryDialog';
 export { Header } from './components/Header';
 export { MapErrorBoundary, MapLoadingFallback } from './components/MapBoundary';
 export { MapDialog } from './components/MapDialog';

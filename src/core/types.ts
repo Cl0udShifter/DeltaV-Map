@@ -112,6 +112,44 @@ export interface AerobrakingOptionInfo {
   readonly shortDescriptionPtBr: string;
 }
 
+export type GlossaryCategory = 'planner_options' | 'map_symbols' | 'comms';
+
+export type GlossaryIconId =
+  | 'aerobraking'
+  | 'aerobraking_landing'
+  | 'aerobraking_capture'
+  | 'plane_change'
+  | 'intercept'
+  | 'elliptical_soi'
+  | 'low_orbit'
+  | 'jet_engine'
+  | 'launch'
+  | 'landing'
+  | 'return'
+  | 'relay_antenna';
+
+export interface GlossarySubItem {
+  readonly id: string;
+  readonly titlePtBr: string;
+  readonly descriptionPtBr: string;
+  readonly iconId: GlossaryIconId;
+}
+
+export interface GlossaryEntry {
+  readonly id: string;
+  readonly category: GlossaryCategory;
+  readonly titlePtBr: string;
+  readonly descriptionPtBr: string;
+  readonly iconId: GlossaryIconId;
+  readonly subItems?: readonly GlossarySubItem[];
+}
+
+export interface GlossarySection {
+  readonly category: GlossaryCategory;
+  readonly titlePtBr: string;
+  readonly entries: readonly GlossaryEntry[];
+}
+
 export interface MissionRequest {
   readonly originBodyId: BodyId;
   readonly destinationBodyId: BodyId;

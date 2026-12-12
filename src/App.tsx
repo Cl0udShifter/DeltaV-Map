@@ -29,6 +29,7 @@ import {
   MapIcon,
   Maximize2,
   RotateCcw,
+  Telescope,
   X,
 } from 'lucide-react';
 import {
@@ -76,11 +77,15 @@ export function App() {
     [bodies, request.originBodyId],
   );
   const destinationBody = useMemo(
-    () => bodies.find((body) => body.id === request.destinationBodyId) ?? null,
+    () =>
+      request.destinationBodyId === null
+        ? null
+        : (bodies.find((body) => body.id === request.destinationBodyId) ??
+          null),
     [bodies, request.destinationBodyId],
   );
 
-  const plan = planResult.ok ? planResult.value : null;
+  const plan = planResult?.ok ? planResult.value : null;
 
   const highlight = useMemo(
     () => computeMapHighlight(graph, plan, selected),
@@ -177,9 +182,10 @@ export function App() {
               <button
                 type="button"
                 onClick={missionStore.swapBodies}
+                disabled={destinationBody === null}
                 aria-label="Inverter origem e destino"
                 title="Inverter rota"
-                className="absolute top-1/2 right-4 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink-soft transition hover:border-thrust hover:text-ink active:scale-90"
+                className="absolute top-1/2 right-4 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-line bg-surface text-ink-soft transition hover:border-thrust hover:text-ink active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:text-ink-soft"
               >
                 <ArrowUpDown aria-hidden className="size-4" />
               </button>
@@ -239,7 +245,15 @@ export function App() {
               </output>
             )}
 
-            {planResult.ok ? (
+            {planResult === null ? (
+              <p className="flex items-center justify-center gap-3 rounded-xl border border-dashed border-line px-4 py-3.5 text-sm text-ink-soft">
+                <Telescope
+                  aria-hidden
+                  className="size-7 shrink-0 text-thrust-text"
+                />
+                Escolha um destino para ver o Delta-v de cada etapa da missão.
+              </p>
+            ) : planResult.ok ? (
               <>
                 <StepList
                   plan={planResult.value}

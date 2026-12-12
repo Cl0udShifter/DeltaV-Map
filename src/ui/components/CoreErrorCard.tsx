@@ -77,7 +77,7 @@ export function CoreErrorCard({
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-thrust active:scale-95"
         >
           <RotateCcw aria-hidden className="size-3.5" />
-          Voltar para Kerbin -&gt; Mun
+          Limpar rota
         </button>
       </div>
     </div>

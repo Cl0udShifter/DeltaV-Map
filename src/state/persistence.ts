@@ -1,5 +1,6 @@
 import {
   type AerobrakingMode,
+  type BodyId,
   type MissionRequest,
   isBodyId,
   parseMissionFromQuery,
@@ -8,9 +9,13 @@ import {
 
 export const STORAGE_KEY = 'deltav_map_state_v1';
 
-export const DEFAULT_MISSION_REQUEST: MissionRequest = {
+export type MissionState = Omit<MissionRequest, 'destinationBodyId'> & {
+  readonly destinationBodyId: BodyId | null;
+};
+
+export const DEFAULT_MISSION_REQUEST: MissionState = {
   originBodyId: 'kerbin',
-  destinationBodyId: 'mun',
+  destinationBodyId: null,
   includeLaunch: true,
   includeLanding: true,
   includeReturn: false,
@@ -31,7 +36,7 @@ export interface UrlSyncAdapter {
 
 const VALID_AEROBRAKING = new Set<string>(['off', 'landing', 'capture']);
 
-function parseStoredRequest(raw: string | null): Partial<MissionRequest> {
+function parseStoredRequest(raw: string | null): Partial<MissionState> {
   if (!raw) {
     return {};
   }
@@ -44,8 +49,8 @@ function parseStoredRequest(raw: string | null): Partial<MissionRequest> {
 
     const record = parsed as Record<string, unknown>;
     const result: {
-      originBodyId?: MissionRequest['originBodyId'];
-      destinationBodyId?: MissionRequest['destinationBodyId'];
+      originBodyId?: BodyId;
+      destinationBodyId?: BodyId | null;
       includeLaunch?: boolean;
       includeLanding?: boolean;
       includeReturn?: boolean;
@@ -59,7 +64,9 @@ function parseStoredRequest(raw: string | null): Partial<MissionRequest> {
     ) {
       result.originBodyId = record.originBodyId;
     }
-    if (
+    if (record.destinationBodyId === null) {
+      result.destinationBodyId = null;
+    } else if (
       typeof record.destinationBodyId === 'string' &&
       isBodyId(record.destinationBodyId)
     ) {
@@ -93,7 +100,7 @@ function parseStoredRequest(raw: string | null): Partial<MissionRequest> {
 export function loadInitialMissionRequest(adapters?: {
   readonly storage?: StorageAdapter | null;
   readonly url?: UrlSyncAdapter | null;
-}): MissionRequest {
+}): MissionState {
   const stored = adapters?.storage
     ? parseStoredRequest(adapters.storage.getItem(STORAGE_KEY))
     : {};
@@ -110,7 +117,7 @@ export function loadInitialMissionRequest(adapters?: {
 }
 
 export function persistMissionRequest(
-  request: MissionRequest,
+  request: MissionState,
   adapters?: {
     readonly storage?: StorageAdapter | null;
     readonly url?: UrlSyncAdapter | null;
@@ -125,7 +132,16 @@ export function persistMissionRequest(
   }
 
   if (adapters?.url) {
-    adapters.url.replaceSearch(serializeMissionToQuery(request));
+    if (request.destinationBodyId === null) {
+      adapters.url.replaceSearch('');
+    } else {
+      adapters.url.replaceSearch(
+        serializeMissionToQuery({
+          ...request,
+          destinationBodyId: request.destinationBodyId,
+        }),
+      );
+    }
   }
 }
 
@@ -147,7 +163,8 @@ export function createBrowserUrlSyncAdapter(): UrlSyncAdapter | null {
   return {
     getSearch: () => window.location.search,
     replaceSearch: (query: string) => {
-      const nextUrl = `${window.location.pathname}?${query}${window.location.hash}`;
+      const search = query ? `?${query}` : '';
+      const nextUrl = `${window.location.pathname}${search}${window.location.hash}`;
       window.history.replaceState(null, '', nextUrl);
     },
   };

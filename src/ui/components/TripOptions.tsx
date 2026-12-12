@@ -23,7 +23,10 @@ const AERO_ICONS: Record<AerobrakingMode, LucideIcon> = {
 };
 
 interface TripOptionsProps {
-  request: MissionRequest;
+  request: Pick<
+    MissionRequest,
+    'includeLaunch' | 'includeLanding' | 'includeReturn' | 'aerobraking'
+  >;
   origin: CelestialBody | null;
   destination: CelestialBody | null;
   onIncludeLaunchChange: (enabled: boolean) => void;

@@ -33,7 +33,7 @@ function createMemoryUrl(initialSearch = ''): UrlSyncAdapter & {
     lastQuery: initialSearch,
     getSearch: () => adapter.lastQuery,
     replaceSearch: (query: string) => {
-      adapter.lastQuery = `?${query}`;
+      adapter.lastQuery = query ? `?${query}` : '';
     },
   };
   return adapter;
@@ -108,6 +108,38 @@ describe('URL query codec and state persistence', () => {
     expect(loaded).toEqual(DEFAULT_MISSION_REQUEST);
   });
 
+  it('starts with empty destination by default and clears destination on reset for a clean map view', () => {
+    const storage = createMemoryStorage();
+    const url = createMemoryUrl();
+    const store = createMissionStore({ storage, url });
+
+    // Padrao inicial: Kerbin sem destino e sem rota destacada.
+    expect(store.getSnapshot().request).toEqual(DEFAULT_MISSION_REQUEST);
+    expect(store.getSnapshot().request.originBodyId).toBe('kerbin');
+    expect(store.getSnapshot().request.destinationBodyId).toBeNull();
+    expect(store.getSnapshot().planResult).toBeNull();
+
+    // Inverter sem destino e no-op seguro.
+    store.swapBodies();
+    expect(store.getSnapshot().request.originBodyId).toBe('kerbin');
+    expect(store.getSnapshot().request.destinationBodyId).toBeNull();
+
+    // Selecionar destino gera rota e sincroniza URL.
+    store.setDestination('duna');
+    expect(store.getSnapshot().planResult?.ok).toBe(true);
+    expect(url.lastQuery).toContain('to=duna');
+
+    // Resetar limpa o destino e a URL para restaurar a visao limpa do mapa.
+    store.reset();
+    expect(store.getSnapshot().request.destinationBodyId).toBeNull();
+    expect(store.getSnapshot().planResult).toBeNull();
+    expect(url.lastQuery).toBe('');
+
+    // Recarregar do storage preserva destino vazio.
+    const reloaded = loadInitialMissionRequest({ storage, url });
+    expect(reloaded.destinationBodyId).toBeNull();
+  });
+
   it('syncs store mutations to storage, URL, and subscribers, with OPM fallback', () => {
     const storage = createMemoryStorage();
     const url = createMemoryUrl();
@@ -121,29 +153,30 @@ describe('URL query codec and state persistence', () => {
     store.setIncludeOpm(true);
     store.setDestination('sarnus');
     expect(store.getSnapshot().request.destinationBodyId).toBe('sarnus');
-    expect(store.getSnapshot().planResult.ok).toBe(true);
+    expect(store.getSnapshot().planResult?.ok).toBe(true);
     expect(url.lastQuery).toContain('to=sarnus');
     expect(url.lastQuery).toContain('opm=1');
 
-    // Disabling OPM while an OPM body is selected resets it to a valid Stock body.
+    // Disabling OPM while an OPM destination is selected clears destination to null.
     store.setIncludeOpm(false);
     expect(store.getSnapshot().request.includeOpm).toBe(false);
-    expect(store.getSnapshot().request.destinationBodyId).toBe('mun');
-    expect(store.getSnapshot().planResult.ok).toBe(true);
+    expect(store.getSnapshot().request.destinationBodyId).toBeNull();
+    expect(store.getSnapshot().planResult).toBeNull();
 
     // Persisted in storage
     const rawSaved = storage.getItem(STORAGE_KEY);
     expect(rawSaved).not.toBeNull();
-    expect(JSON.parse(rawSaved as string).destinationBodyId).toBe('mun');
+    expect(JSON.parse(rawSaved as string).destinationBodyId).toBeNull();
 
+    store.setDestination('mun');
     store.swapBodies();
     expect(store.getSnapshot().request.originBodyId).toBe('mun');
     expect(store.getSnapshot().request.destinationBodyId).toBe('kerbin');
 
-    expect(notifications).toBe(4);
+    expect(notifications).toBe(5);
     unsubscribe();
     store.reset();
-    expect(notifications).toBe(4);
+    expect(notifications).toBe(5);
     expect(store.getSnapshot().request).toEqual(DEFAULT_MISSION_REQUEST);
   });
 });

@@ -4,7 +4,6 @@ import {
   type CelestialBody,
   type CoreError,
   type MissionPlan,
-  type MissionRequest,
   type OrbitalGraph,
   type Result,
   getGraphSnapshot,
@@ -14,6 +13,7 @@ import {
 } from '@core/index';
 import {
   DEFAULT_MISSION_REQUEST,
+  type MissionState,
   type StorageAdapter,
   type UrlSyncAdapter,
   createBrowserStorageAdapter,
@@ -23,10 +23,10 @@ import {
 } from './persistence';
 
 export interface MissionStoreSnapshot {
-  readonly request: MissionRequest;
+  readonly request: MissionState;
   readonly bodies: readonly CelestialBody[];
   readonly graph: OrbitalGraph;
-  readonly planResult: Result<MissionPlan, CoreError>;
+  readonly planResult: Result<MissionPlan, CoreError> | null;
 }
 
 export type StoreListener = () => void;
@@ -35,32 +35,34 @@ export interface MissionStore {
   getSnapshot(): MissionStoreSnapshot;
   subscribe(listener: StoreListener): () => void;
   setOrigin(bodyId: BodyId): void;
-  setDestination(bodyId: BodyId): void;
+  setDestination(bodyId: BodyId | null): void;
   swapBodies(): void;
   setIncludeLaunch(enabled: boolean): void;
   setIncludeLanding(enabled: boolean): void;
   setIncludeReturn(enabled: boolean): void;
   setAerobraking(mode: AerobrakingMode): void;
   setIncludeOpm(enabled: boolean): void;
-  updateRequest(patch: Partial<MissionRequest>): void;
+  updateRequest(patch: Partial<MissionState>): void;
   reset(): void;
 }
 
-function buildSnapshot(request: MissionRequest): MissionStoreSnapshot {
+function buildSnapshot(request: MissionState): MissionStoreSnapshot {
   const bodies = listBodies({ includeOpm: request.includeOpm });
   const graph = getGraphSnapshot({ includeOpm: request.includeOpm });
-  const planResult = planMission(request);
+  const planResult =
+    request.destinationBodyId === null
+      ? null
+      : planMission({
+          ...request,
+          destinationBodyId: request.destinationBodyId,
+        });
   return { request, bodies, graph, planResult };
-}
-
-function fallbackStockBody(otherBodyId: BodyId): BodyId {
-  return otherBodyId === 'kerbin' ? 'mun' : 'kerbin';
 }
 
 export function createMissionStore(options?: {
   readonly storage?: StorageAdapter | null;
   readonly url?: UrlSyncAdapter | null;
-  readonly initialRequest?: MissionRequest;
+  readonly initialRequest?: MissionState;
 }): MissionStore {
   const storage =
     options && 'storage' in options
@@ -75,7 +77,7 @@ export function createMissionStore(options?: {
 
   const listeners = new Set<StoreListener>();
 
-  const commit = (nextRequest: MissionRequest) => {
+  const commit = (nextRequest: MissionState) => {
     snapshot = buildSnapshot(nextRequest);
     persistMissionRequest(nextRequest, { storage, url });
     for (const listener of listeners) {
@@ -97,11 +99,14 @@ export function createMissionStore(options?: {
       commit({ ...snapshot.request, originBodyId: bodyId });
     },
 
-    setDestination: (bodyId: BodyId) => {
+    setDestination: (bodyId: BodyId | null) => {
       commit({ ...snapshot.request, destinationBodyId: bodyId });
     },
 
     swapBodies: () => {
+      if (snapshot.request.destinationBodyId === null) {
+        return;
+      }
       commit({
         ...snapshot.request,
         originBodyId: snapshot.request.destinationBodyId,
@@ -131,12 +136,10 @@ export function createMissionStore(options?: {
 
       if (!enabled) {
         if (isOpmOnlyBodyId(originBodyId)) {
-          originBodyId = fallbackStockBody(
-            isOpmOnlyBodyId(destinationBodyId) ? 'mun' : destinationBodyId,
-          );
+          originBodyId = 'kerbin';
         }
-        if (isOpmOnlyBodyId(destinationBodyId)) {
-          destinationBodyId = fallbackStockBody(originBodyId);
+        if (destinationBodyId !== null && isOpmOnlyBodyId(destinationBodyId)) {
+          destinationBodyId = null;
         }
       }
 
@@ -148,7 +151,7 @@ export function createMissionStore(options?: {
       });
     },
 
-    updateRequest: (patch: Partial<MissionRequest>) => {
+    updateRequest: (patch: Partial<MissionState>) => {
       commit({ ...snapshot.request, ...patch });
     },
 

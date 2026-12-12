@@ -6,6 +6,7 @@ export {
 } from './mission-store';
 export {
   DEFAULT_MISSION_REQUEST,
+  type MissionState,
   STORAGE_KEY,
   type StorageAdapter,
   type UrlSyncAdapter,

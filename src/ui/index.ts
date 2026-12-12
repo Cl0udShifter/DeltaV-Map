@@ -1,7 +1,9 @@
 export { AboutDialog } from './components/AboutDialog';
 export { BodyPicker } from './components/BodyPicker';
+export { CoreErrorCard } from './components/CoreErrorCard';
 export { DvMap } from './components/DvMap';
 export { Header } from './components/Header';
+export { MapErrorBoundary, MapLoadingFallback } from './components/MapBoundary';
 export { MapDialog } from './components/MapDialog';
 export { MapViewer } from './components/MapViewer';
 export { Modal } from './components/Modal';

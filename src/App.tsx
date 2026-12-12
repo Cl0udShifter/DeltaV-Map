@@ -1,10 +1,14 @@
+import { type CoreError, parseMissionFromQuery } from '@core/index';
 import { createMissionStore } from '@state/index';
 import {
   BodyPicker,
+  CoreErrorCard,
   DvMap,
   Header,
   MapDialog,
+  MapErrorBoundary,
   type MapFocusSelection,
+  MapLoadingFallback,
   NotesDialog,
   OuterPlanetsToggle,
   PlannerReference,
@@ -19,13 +23,13 @@ import {
   useMediaQuery,
 } from '@ui/index';
 import {
-  AlertCircle,
   AlertTriangle,
   ArrowUpDown,
   Calculator,
   MapIcon,
   Maximize2,
   RotateCcw,
+  X,
 } from 'lucide-react';
 import {
   Suspense,
@@ -36,6 +40,14 @@ import {
 } from 'react';
 
 const missionStore = createMissionStore();
+
+function readInitialQueryError(): CoreError | null {
+  if (typeof window === 'undefined' || !window.location.search) {
+    return null;
+  }
+  const parsed = parseMissionFromQuery(window.location.search);
+  return parsed.ok ? null : parsed.error;
+}
 
 export function App() {
   const snapshot = useSyncExternalStore(
@@ -49,6 +61,9 @@ export function App() {
   const [mapOpen, setMapOpen] = useState(false);
   const [mapOpened, setMapOpened] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [queryError, setQueryError] = useState<CoreError | null>(
+    readInitialQueryError,
+  );
   const showDesktopMap = useMediaQuery('(min-width: 48rem)');
 
   useEffect(() => {
@@ -87,13 +102,14 @@ export function App() {
           <div className="hidden md:block">
             {showDesktopMap && (
               <div className="sticky top-[calc(3.5rem+1px+1.25rem)] pr-14">
-                <Suspense
-                  fallback={
-                    <div className="aspect-4/3 animate-pulse rounded-2xl bg-tint" />
-                  }
-                >
-                  <DvMap includeOpm={graph.includeOpm} highlight={highlight} />
-                </Suspense>
+                <MapErrorBoundary resetKey={graph.includeOpm}>
+                  <Suspense fallback={<MapLoadingFallback />}>
+                    <DvMap
+                      includeOpm={graph.includeOpm}
+                      highlight={highlight}
+                    />
+                  </Suspense>
+                </MapErrorBoundary>
 
                 <div className="absolute top-0 right-0 flex flex-col gap-3">
                   <button
@@ -186,6 +202,29 @@ export function App() {
               />
             </div>
 
+            {queryError && (
+              <div
+                role="alert"
+                className="flex items-start justify-between gap-2 rounded-xl border border-warn/40 bg-warn-surface px-3.5 py-2.5 text-sm text-ink"
+              >
+                <p className="flex items-start gap-2">
+                  <AlertTriangle
+                    aria-hidden
+                    className="mt-0.5 size-4 shrink-0 text-warn"
+                  />
+                  <span>{queryError.messagePtBr}</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setQueryError(null)}
+                  aria-label="Dispensar aviso de URL"
+                  className="grid size-6 shrink-0 cursor-pointer place-items-center rounded text-ink-soft transition hover:bg-tint hover:text-ink"
+                >
+                  <X aria-hidden className="size-4" />
+                </button>
+              </div>
+            )}
+
             {plan && plan.warnings.length > 0 && (
               <output className="block space-y-1.5 rounded-xl border border-warn/40 bg-warn-surface px-3.5 py-2.5 text-sm text-ink">
                 {plan.warnings.map((warning) => (
@@ -215,33 +254,18 @@ export function App() {
                 />
               </>
             ) : (
-              <div
-                role="alert"
-                className="space-y-2.5 rounded-xl border border-danger/40 bg-danger-surface p-4 text-sm text-ink"
-              >
-                <div className="flex items-start gap-2.5">
-                  <AlertCircle
-                    aria-hidden
-                    className="mt-0.5 size-5 shrink-0 text-danger"
-                  />
-                  <div className="space-y-1">
-                    <p className="font-semibold">
-                      Não foi possível calcular esta rota
-                    </p>
-                    <p className="text-ink-soft">
-                      {planResult.error.messagePtBr}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={missionStore.reset}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-thrust"
-                >
-                  <RotateCcw aria-hidden className="size-3.5" />
-                  Voltar para Kerbin -&gt; Mun
-                </button>
-              </div>
+              <CoreErrorCard
+                error={planResult.error}
+                origin={originBody}
+                onReset={missionStore.reset}
+                onEnableOpm={() => missionStore.setIncludeOpm(true)}
+                onOrbitAscent={() =>
+                  missionStore.updateRequest({
+                    includeLaunch: true,
+                    includeLanding: false,
+                  })
+                }
+              />
             )}
 
             <PlannerReference />

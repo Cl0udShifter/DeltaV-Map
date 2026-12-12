@@ -1,5 +1,12 @@
 import type { MissionPlan, MissionStep } from '@core/index';
-import { Clock, CloudDownload, Flag, Rocket, Undo2 } from 'lucide-react';
+import {
+  Clock,
+  CloudDownload,
+  Flag,
+  Rocket,
+  Telescope,
+  Undo2,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   formatDvNumber,
@@ -131,6 +138,15 @@ const cardOutbound = `${cardBase} aria-pressed:border-thrust aria-pressed:bg-thr
 const cardReturn = `${cardBase} aria-pressed:border-return-accent aria-pressed:bg-return-surface aria-pressed:ring-1 aria-pressed:ring-return-accent`;
 
 export function StepList({ plan, selected, onSelect }: StepListProps) {
+  if (plan.steps.length === 0) {
+    return (
+      <p className="flex items-center justify-center gap-3 rounded-xl border border-dashed border-line px-4 py-4 text-sm text-ink-soft">
+        <Telescope aria-hidden className="size-7 shrink-0 text-thrust-text" />
+        Escolha origem e destino para ver o Delta-v de cada etapa da missão.
+      </p>
+    );
+  }
+
   const outboundSteps = plan.steps.filter((step) => step.phase === 'outbound');
   const returnSteps = plan.steps.filter((step) => step.phase === 'return');
   const hasReturn = returnSteps.length > 0 && plan.returnSummary !== null;

@@ -14,6 +14,7 @@ import {
 import { type MapHighlight, mapElements } from '../lib/map-highlight';
 import { floatingIconButton } from '../lib/styles';
 import { DvMap } from './DvMap';
+import { MapErrorBoundary, MapLoadingFallback } from './MapBoundary';
 import { StarSky } from './Starfield';
 
 const MAP_RATIO = 4 / 3;
@@ -322,17 +323,15 @@ export function MapViewer({
             transition: animate ? 'transform 350ms ease-out' : undefined,
           }}
         >
-          <Suspense
-            fallback={
-              <div className="aspect-4/3 animate-pulse rounded-2xl bg-tint" />
-            }
-          >
-            <DvMap
-              includeOpm={includeOpm}
-              highlight={highlight}
-              className="pointer-events-none"
-            />
-          </Suspense>
+          <MapErrorBoundary resetKey={includeOpm}>
+            <Suspense fallback={<MapLoadingFallback />}>
+              <DvMap
+                includeOpm={includeOpm}
+                highlight={highlight}
+                className="pointer-events-none"
+              />
+            </Suspense>
+          </MapErrorBoundary>
         </div>
       </div>
 

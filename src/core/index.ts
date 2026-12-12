@@ -1,5 +1,40 @@
-/**
- * Fachada publica do Core (DeltaV Map).
- * Contrato completo definido em docs/core-contract.md.
- */
-export const CORE_VERSION = '0.1.0';
+export const CORE_VERSION = '0.2.0';
+
+export type {
+  AerobrakingDirection,
+  AerobrakingMode,
+  AerobrakingOptionInfo,
+  BodyId,
+  BodyKind,
+  BurnRole,
+  CelestialBody,
+  CoreError,
+  CoreErrorCode,
+  GraphEdge,
+  GraphNode,
+  GraphNodeId,
+  MissionPhase,
+  MissionPlan,
+  MissionRequest,
+  MissionStep,
+  MissionWarning,
+  MissionWarningCode,
+  OpmBodyId,
+  OrbitalGraph,
+  OrbitLayer,
+  PhaseSummary,
+  Result,
+  StepKind,
+  StockBodyId,
+  TransferWindowInfo,
+} from './types';
+
+export { err, ok } from './types';
+export { getBody, isBodyId, isOpmOnlyBodyId, listBodies } from './data/bodies';
+export { getGraphSnapshot } from './data/graph';
+export { getAerobrakingOptions } from './planner/aerobraking';
+export { planMission } from './planner/mission-planner';
+export {
+  parseMissionFromQuery,
+  serializeMissionToQuery,
+} from './planner/query';

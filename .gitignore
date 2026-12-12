@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+.bun/
+
+# Build & coverage
+dist/
+coverage/
+
+# Local inspiration clone (do not publish)
+docs/ksp-deltav-planner/
+
+# Environment & editors
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
